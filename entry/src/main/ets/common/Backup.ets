@@ -36,7 +36,7 @@ export async function getAlbumList(context: Context) {
     const albums = await albumRes.getAllObjects()
     return albums.map((item): AlbumItem => {
       return {
-        id: item.albumUri.substring(item.albumUri.lastIndexOf('/') + 1),
+        id: item.albumUri.slice(item.albumUri.lastIndexOf('/') + 1),
         name: item.albumName,
         uri: item.albumUri
       }
@@ -212,7 +212,7 @@ export async function generateBackupTaskList(context: Context, type: string, alb
             type: type,
             srcFileUri: uri,
             modifyTime: stat.mtime,
-            path: '/home/' + type + '备份/' + deviceInfo.marketName + item.substring(0, item.lastIndexOf('/')),
+            path: '/home/' + type + '备份/' + deviceInfo.marketName + item.slice(0, item.lastIndexOf('/')),
             status: 'pending'
           })
           await write(dirPath + id + '.txt', JSON.stringify({
@@ -220,7 +220,7 @@ export async function generateBackupTaskList(context: Context, type: string, alb
             type: type,
             srcFileUri: uri,
             modifyTime: stat.mtime,
-            path: '/home/' + type + '备份/' + deviceInfo.marketName + item.substring(0, item.lastIndexOf('/')),
+            path: '/home/' + type + '备份/' + deviceInfo.marketName + item.slice(0, item.lastIndexOf('/')),
             status: 'pending'
           }))
         }
