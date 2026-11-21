@@ -858,8 +858,8 @@ export default struct Album {
               if (selectFileDownloadPath) {
                 const lastDotIndex = item.filename.lastIndexOf('.')
                 if (lastDotIndex !== -1) {
-                  documentSaveOptions.newFileNames = [item.filename.substring(0, lastDotIndex)]
-                  documentSaveOptions.fileSuffixChoices = ['.' + item.filename.substring(lastDotIndex + 1)]
+                  documentSaveOptions.newFileNames = [item.filename.slice(0, lastDotIndex)]
+                  documentSaveOptions.fileSuffixChoices = ['.' + item.filename.slice(lastDotIndex + 1)]
                 }
                 if (lastDotIndex === -1) {
                   documentSaveOptions.newFileNames = [item.filename]
