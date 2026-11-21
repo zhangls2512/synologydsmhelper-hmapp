@@ -533,7 +533,9 @@ struct Index {
           if (continuousTasks.length > 0) {
             const progress =
               Number((processingTransferTask.transferredSize / processingTransferTask.totalSize).toFixed(2)) * 100
-            await quickBarManager.setProgressValue(this.context, progress, 100)
+            if (deviceInfo.deviceType === '2in1') {
+              await quickBarManager.setProgressValue(this.context, progress, 100)
+            }
             await notificationManager.publish({
               content: {
                 notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW,
@@ -681,7 +683,6 @@ struct Index {
       this.context.eventHub.on('refreshIndex', async () => {
         await this.get()
       })
-      this.showAlbum = getFlushPreference(this.context, 'commonSetting', 'showAlbum', false) as boolean
       await this.get()
     })
     .onDisAppear(() => {

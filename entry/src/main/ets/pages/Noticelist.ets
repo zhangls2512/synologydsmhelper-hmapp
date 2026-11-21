@@ -81,7 +81,7 @@ export default struct Noticelist {
           const noticeString = res6 as string
           const startIndex = noticeString.indexOf('=')
           const endIndex = noticeString.indexOf('}}')
-          const noticeJsonString6 = noticeString.substring(startIndex + 1, endIndex + 2)
+          const noticeJsonString6 = noticeString.slice(startIndex + 1, endIndex + 2)
           if (cacheNoticeJsonString) {
             await write(filePath6, noticeJsonString6)
           }

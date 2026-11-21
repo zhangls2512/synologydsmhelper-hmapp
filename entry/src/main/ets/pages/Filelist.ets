@@ -266,14 +266,16 @@ export default struct Filelist {
           })
       }
       if (!this.multipleSelect) {
-        MenuItem({
-          startIcon: $r('app.media.multipleselect'),
-          content: '多选'
-        })
-          .onClick(() => {
-            this.multipleSelect = true
-            this.multipleSelectArray.push(item)
+        if (!this.copyMovePath) {
+          MenuItem({
+            startIcon: $r('app.media.multipleselect'),
+            content: '多选'
           })
+            .onClick(() => {
+              this.multipleSelect = true
+              this.multipleSelectArray.push(item)
+            })
+        }
         if (!item.isdir) {
           MenuItem({
             startIcon: $r('app.media.download'),
@@ -320,8 +322,8 @@ export default struct Filelist {
                 if (selectFileDownloadPath) {
                   const lastDotIndex = item.name.lastIndexOf('.')
                   if (lastDotIndex !== -1) {
-                    documentSaveOptions.newFileNames = [item.name.substring(0, lastDotIndex)]
-                    documentSaveOptions.fileSuffixChoices = ['.' + item.name.substring(lastDotIndex + 1)]
+                    documentSaveOptions.newFileNames = [item.name.slice(0, lastDotIndex)]
+                    documentSaveOptions.fileSuffixChoices = ['.' + item.name.slice(lastDotIndex + 1)]
                   }
                   if (lastDotIndex === -1) {
                     documentSaveOptions.newFileNames = [item.name]
@@ -554,88 +556,90 @@ export default struct Filelist {
               await shareController.show(this.context, {})
             }
           })
-        MenuItem({
-          startIcon: $r('app.media.copy'),
-          content: '复制'
-        })
-          .onClick(() => {
-            this.copyMovePath = item.path
-            this.remove = false
+        if (!this.copyMovePath) {
+          MenuItem({
+            startIcon: $r('app.media.copy'),
+            content: '复制'
           })
-        MenuItem({
-          startIcon: $r('app.media.move'),
-          content: '移动'
-        })
-          .onClick(() => {
-            this.copyMovePath = item.path
-            this.remove = true
-          })
-        MenuItem({
-          startIcon: $r('app.media.rename'),
-          content: '重命名'
-        })
-          .onClick(() => {
-            this.editPath = item.path
-            this.editName = item.name
-            this.isShowRenamefileSheet = true
-          })
-        MenuItem({
-          startIcon: $r('app.media.delete'),
-          content: '删除'
-        })
-          .onClick(async () => {
-            const promptAction = this.UIContext.getPromptAction()
-            const data = await promptAction.showDialog({
-              title: '提示',
-              message: '删除成功后无法恢复，确定删除？',
-              buttons: [
-                {
-                  text: '取消',
-                  color: $r('sys.color.font_primary')
-                },
-                {
-                  text: '删除',
-                  color: $r('sys.color.warning')
-                }
-              ]
+            .onClick(() => {
+              this.copyMovePath = item.path
+              this.remove = false
             })
-            if (data.index === 1) {
-              this.dialogControllerProgress.open()
-              const startres = await dsmRequest(this.context, '', 'SYNO.FileStation.Delete', new url.URLParams({
-                method: 'start',
-                path: item.path
-              }).toString())
-              if (startres !== 'fail') {
-                const taskId = startres['taskid'] as string
-                let finished = false
-                while (!finished) {
-                  const statusres = await dsmRequest(this.context, '', 'SYNO.FileStation.Delete', new url.URLParams({
-                    method: 'status',
-                    taskid: taskId
-                  }).toString())
-                  if (statusres !== 'fail') {
-                    if (statusres['finished']) {
-                      finished = true
-                      await promptAction.openToast({
-                        message: '删除成功'
-                      })
-                      if (!item.isdir) {
-                        const thumbnailPath = item.thumbnail.toString()
-                        if (fileIo.accessSync(thumbnailPath)) {
-                          await fileIo.unlink(thumbnailPath)
+          MenuItem({
+            startIcon: $r('app.media.move'),
+            content: '移动'
+          })
+            .onClick(() => {
+              this.copyMovePath = item.path
+              this.remove = true
+            })
+          MenuItem({
+            startIcon: $r('app.media.rename'),
+            content: '重命名'
+          })
+            .onClick(() => {
+              this.editPath = item.path
+              this.editName = item.name
+              this.isShowRenamefileSheet = true
+            })
+          MenuItem({
+            startIcon: $r('app.media.delete'),
+            content: '删除'
+          })
+            .onClick(async () => {
+              const promptAction = this.UIContext.getPromptAction()
+              const data = await promptAction.showDialog({
+                title: '提示',
+                message: '删除成功后无法恢复，确定删除？',
+                buttons: [
+                  {
+                    text: '取消',
+                    color: $r('sys.color.font_primary')
+                  },
+                  {
+                    text: '删除',
+                    color: $r('sys.color.warning')
+                  }
+                ]
+              })
+              if (data.index === 1) {
+                this.dialogControllerProgress.open()
+                const startres = await dsmRequest(this.context, '', 'SYNO.FileStation.Delete', new url.URLParams({
+                  method: 'start',
+                  path: item.path
+                }).toString())
+                if (startres !== 'fail') {
+                  const taskId = startres['taskid'] as string
+                  let finished = false
+                  while (!finished) {
+                    const statusres = await dsmRequest(this.context, '', 'SYNO.FileStation.Delete', new url.URLParams({
+                      method: 'status',
+                      taskid: taskId
+                    }).toString())
+                    if (statusres !== 'fail') {
+                      if (statusres['finished']) {
+                        finished = true
+                        await promptAction.openToast({
+                          message: '删除成功'
+                        })
+                        if (!item.isdir) {
+                          const thumbnailPath = item.thumbnail.toString()
+                          if (fileIo.accessSync(thumbnailPath)) {
+                            await fileIo.unlink(thumbnailPath)
+                          }
                         }
+                        this.loading = true
                       }
-                      this.loading = true
+                    }
+                    if (statusres === 'fail') {
+                      finished = true
                     }
                   }
-                  if (statusres === 'fail') {
-                    finished = true
-                  }
                 }
+                this.dialogControllerProgress.close()
               }
-              this.dialogControllerProgress.close()
-            }
-          })
+            })
+        }
       }
     }
   }
@@ -1220,13 +1224,12 @@ export default struct Filelist {
             }
           })
 
-          if (this.dirnames.length > 0) {
-            Search({
-              placeholder: '请输入搜索关键词',
-              value: this.searchKeyword!!
-            })
-              .searchButton('搜索')
-          }
+          Search({
+            placeholder: '请输入搜索关键词',
+            value: this.searchKeyword!!
+          })
+            .enableAutoSpacing(true)
+            .searchButton('搜索')
           Row() {
             Column() {
               Image($r('app.media.newfolder'))
@@ -1266,7 +1269,7 @@ export default struct Filelist {
               }
             })
 
-            if (!this.copyMovePath && !this.multipleSelect && this.dirnames.length > 0) {
+            if (!this.copyMovePath && !this.multipleSelect) {
               Blank()
               Column() {
                 Image($r('app.media.upload'))
@@ -1687,11 +1690,11 @@ export default struct Filelist {
                           let houzhui = ''
                           const lastDotIndex = item.item.name.lastIndexOf('.')
                           if (lastDotIndex !== -1) {
-                            houzhui = item.item.name.slice(lastDotIndex + 1)
+                            houzhui = item.item.name.slice(lastDotIndex + 1).toLowerCase()
                           }
                           const supportedFormats =
                             ['mp4', 'mkv', 'm4a', 'aac', 'mp3', 'ogg', 'wav', 'flac', 'amr', 'ape']
-                          if (supportedFormats.includes(houzhui.toLowerCase()) &&
+                          if (supportedFormats.includes(houzhui) &&
                             getFlushPreference(this.context, 'commonSetting', 'onlinePreviewMedia', true)) {
                             this.dialogControllerProgress.open()
                             this.src = await this.getPreviewUrl(item.item.path, item.item.name)
@@ -1819,9 +1822,8 @@ export default struct Filelist {
                                   const filePreviewType =
                                     getFlushPreference(this.context, 'commonSetting', 'filePreviewType', 0)
                                   if (filePreviewType === 0) {
-                                    const supportedReaderFormats = ['.epub', '.mobi', '.azw', '.azw3']
-                                    if (!supportedReaderFormats.some(
-                                      formatItem => item.item.name.endsWith(formatItem))) {
+                                    const supportedReaderFormats = ['epub', 'mobi', 'azw', 'azw3']
+                                    if (!supportedReaderFormats.includes(houzhui)) {
                                       const canPreview = await filePreview.canPreview(this.context, uri)
                                       if (!canPreview) {
                                         await promptAction.openToast({
@@ -1836,10 +1838,9 @@ export default struct Filelist {
                                         })
                                       }
                                     }
-                                    if (supportedReaderFormats.some(
-                                      formatItem => item.item.name.endsWith(formatItem))) {
+                                    if (supportedReaderFormats.includes(houzhui)) {
                                       const dir = this.context.tempDir + '/preview/reader/' + this.account + '/' +
-                                        sha256hash(item.item.name)
+                                        sha256hash(item.item.path)
                                       if (!fileIo.accessSync(dir)) {
                                         await fileIo.mkdir(dir, true)
                                       }
@@ -2064,7 +2065,7 @@ export default struct Filelist {
             .height('100%')
             .multiSelectable(true)
             .onDrop(async (event) => {
-              if (event.getDragSource() !== 'com.songjy.synologydsmhelper' && this.dirnames.length > 0) {
+              if (event.getDragSource() !== 'com.songjy.synologydsmhelper') {
                 const transferTaskDataPreferences = sendablePreferences.getPreferencesSync(this.context, {
                   name: 'transferTask'
                 })
