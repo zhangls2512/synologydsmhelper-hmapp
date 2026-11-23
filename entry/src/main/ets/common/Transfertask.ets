@@ -211,6 +211,7 @@ export async function upload(context: Context, id: string) {
       await fileIo.write(file.fd, '\r\n\r\n--' + transferTask.id + '--', {
         offset: fileIo.statSync(filePath).size
       })
+      fileIo.closeSync(file)
       netBoost.setSceneDesc({
         scene: 'upload',
         sceneEvent: netBoost.SceneEvent.SCENE_EVENT_ENTER
@@ -226,7 +227,11 @@ export async function upload(context: Context, id: string) {
           },
           tracing: {
             httpEventsHandler: {
-              onUploadProgress: (totalSize, transferredSize) => {
+              onUploadProgress: async (totalSize, transferredSize) => {
+                const continuousTasks = await backgroundTaskManager.getAllContinuousTasks(context)
+                if (continuousTasks.length === 0) {
+                  session.cancel()
+                }
                 transferTask.transferredSize = transferredSize
                 transferTask.totalSize = totalSize
                 const currentTime = Date.now()
@@ -268,12 +273,6 @@ export async function upload(context: Context, id: string) {
           id: transferTask.accountInfo.sid
         }
       })
-      const intervalId = setInterval(async () => {
-        const continuousTasks = await backgroundTaskManager.getAllContinuousTasks(context)
-        if (continuousTasks.length === 0) {
-          session.cancel()
-        }
-      }, 1000)
       try {
         if (deviceInfo.deviceType === '2in1') {
           await quickBarManager.setProgressState(context, quickBarManager.ProgressState.NORMAL)
@@ -281,7 +280,6 @@ export async function upload(context: Context, id: string) {
         const response = await session.uploadFromFile(transferTask.accountInfo.path +
           '/webapi/entry.cgi?api=SYNO.FileStation.Upload&version=' + version + '&method=upload&SynoToken=' +
           transferTask.accountInfo.synotoken, new rcp.UploadFromFile(filePath))
-        clearInterval(intervalId)
         if (response.statusCode >= 200 && response.statusCode < 300) {
           const res = response.toJSON() as DsmResponse
           if (!res.success) {
@@ -318,7 +316,6 @@ export async function upload(context: Context, id: string) {
           }
         }
       } catch (err) {
-        clearInterval(intervalId)
         session.close()
         netBoost.setSceneDesc({
           scene: 'upload',
