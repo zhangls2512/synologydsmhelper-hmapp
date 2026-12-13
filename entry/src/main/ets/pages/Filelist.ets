@@ -1577,7 +1577,7 @@ export default struct Filelist {
                 }
                 .width('100%')
               }
-              Repeat<FileItem>(this.fileArray)
+              Repeat(this.fileArray as FileItem[])
                 .each((item: RepeatItem<FileItem>) => {
                   ListItem() {
                     Column() {

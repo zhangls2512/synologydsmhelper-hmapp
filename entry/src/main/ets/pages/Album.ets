@@ -1279,7 +1279,7 @@ export default struct Album {
                     })
                     .width('100%')
 
-                    Repeat<TimelineItem>(this.timelineArray)
+                    Repeat(this.timelineArray as TimelineItem[])
                       .each((timelineItem: RepeatItem<TimelineItem>) => {
                         ListItemGroup() {
                           ListItem() {
@@ -1750,7 +1750,7 @@ export default struct Album {
                   Text('无数据')
                 }
                 List() {
-                  Repeat<PhotoItem>(this.albumPhotoArray)
+                  Repeat(this.albumPhotoArray as PhotoItem[])
                     .each((photoItem: RepeatItem<PhotoItem>) => {
                       ListItem() {
                         Column() {
